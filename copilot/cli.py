@@ -34,25 +34,22 @@ def _run_turn(agent, payload, config, thread_id: str, log_path: str) -> tuple[st
         if "__interrupt__" in chunk:
             interrupts.extend(chunk["__interrupt__"])
             continue
-        if "tools" in chunk:
-            tool_msgs = chunk["tools"].get("messages", [])
-            for msg in tool_msgs:
-                name = getattr(msg, "name", "tool")
-                print(f"  [tool] {name}")
-        if "model" in chunk:
-            model_msgs = chunk["model"].get("messages", [])
-            for msg in model_msgs:
+
+        for node_name, node_output in chunk.items():
+            if not isinstance(node_output, dict):
+                continue
+            msgs = node_output.get("messages", [])
+            if not isinstance(msgs, list):
+                continue
+
+            if "tools" in node_name:
+                for msg in msgs:
+                    name = getattr(msg, "name", "tool")
+                    print(f"  [tool] {name}")
+                continue
+
+            for msg in msgs:
                 if isinstance(msg, AIMessage) and msg.content and not getattr(msg, "tool_calls", None):
-                    final_reply = _extract_text(msg.content)
-        if "input_guardrail" in chunk:
-            guard_msgs = chunk["input_guardrail"].get("messages", [])
-            for msg in guard_msgs:
-                if isinstance(msg, AIMessage) and msg.content:
-                    final_reply = _extract_text(msg.content)
-        if "output_guardrail" in chunk:
-            guard_msgs = chunk["output_guardrail"].get("messages", [])
-            for msg in guard_msgs:
-                if isinstance(msg, AIMessage) and msg.content:
                     final_reply = _extract_text(msg.content)
 
     return final_reply, interrupts
