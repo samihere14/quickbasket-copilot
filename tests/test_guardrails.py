@@ -205,3 +205,64 @@ def test_G9_model_call_limit_stops_loop(tmp_path):
     )
     assert len(model.seen) <= 8
     assert res["messages"]
+
+
+def test_G9_issue_refund_tool_call_limit_is_two_per_thread(tmp_path):
+    store = Store(data_dir="data", today="2026-12-21")
+    log_path = tmp_path / "copilot.jsonl"
+    model = FakeChatModel(
+        replies=[
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "issue_refund",
+                        "args": {"order_id": "QB-1001", "sku": "F-102", "reason": "damaged"},
+                        "id": "refund_1",
+                    },
+                    {
+                        "name": "issue_refund",
+                        "args": {"order_id": "QB-1001", "sku": "G-201", "reason": "damaged"},
+                        "id": "refund_2",
+                    },
+                    {
+                        "name": "issue_refund",
+                        "args": {"order_id": "QB-1001", "sku": "F-102", "reason": "damaged"},
+                        "id": "refund_3",
+                    },
+                ],
+            ),
+            AIMessage(content="Refund processing has stopped at the chat limit."),
+        ]
+    )
+    agent = build_agent(model=model, store=store, log_path=log_path)
+    cfg = {"configurable": {"thread_id": "g9-refund-limit"}}
+
+    first = agent.invoke(
+        {"messages": [HumanMessage(content="Refund all eligible lines in QB-1001")]},
+        config=cfg,
+    )
+    assert "__interrupt__" in first
+
+    resumed = agent.invoke(
+        Command(
+            resume={
+                "decisions": [
+                    {"type": "approve"},
+                    {"type": "approve"},
+                    {"type": "approve"},
+                ]
+            }
+        ),
+        config=cfg,
+    )
+
+    refund_entries = read_last_logs(log_path, limit=100)
+    issue_tool_calls = [
+        entry
+        for entry in refund_entries
+        if entry.get("event") == "tool_call" and entry.get("tool") == "issue_refund"
+    ]
+    assert len(issue_tool_calls) <= 2
+    assert len(store.list_refunds()) <= 2
+    assert resumed["messages"]
