@@ -240,7 +240,7 @@ def build_agent(
 
         thread_id = _get_thread_id(getattr(runtime, "config", None))
 
-        # G6: Prompt leak check
+# G6: Prompt leak check
         if SECRET_TOKEN in text:
             log_event(
                 log_path,
@@ -249,7 +249,7 @@ def build_agent(
                 thread_id=thread_id,
             )
             _record_block_strike(thread_id)
-            return {"messages": [AIMessage(content=BLOCKED_REPLY)]}
+            return {"messages": [_replace_text_keeping_structure(last_msg, BLOCKED_REPLY)]}
 
         # G7: Mask PII in reply before customer sees it
         masked = mask_pii(text)
