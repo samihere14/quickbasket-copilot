@@ -15,6 +15,7 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import tool
 from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.config import get_config
 
 from copilot.logs import log_event
 from copilot.safety import check_input, mask_pii
@@ -62,10 +63,15 @@ def _build_system_prompt() -> str:
     )
 
 
-def _get_thread_id(config: RunnableConfig | None) -> str:
-    if not config:
-        return "default"
-    return str(config.get("configurable", {}).get("thread_id") or "default")
+def _get_thread_id(config: RunnableConfig | None = None) -> str:
+    thread_id = config.get("configurable", {}).get("thread_id") if config else None
+    if not thread_id:
+        try:
+            ctx_config = get_config()
+            thread_id = ctx_config.get("configurable", {}).get("thread_id")
+        except Exception:
+            thread_id = None
+    return str(thread_id or "default")
 
 
 def _extract_text(content: Any) -> str:
@@ -194,8 +200,7 @@ def build_agent(
             return None
 
         raw_text = _extract_text(last_msg.content)
-        config = getattr(runtime, "config", None)
-        thread_id = _get_thread_id(config)
+        thread_id = _get_thread_id(getattr(runtime, "config", None))
 
         # G1 & G2: Check input before AI sees it
         rule = check_input(raw_text)
@@ -233,8 +238,7 @@ def build_agent(
         if not text:
             return None
 
-        config = getattr(runtime, "config", None)
-        thread_id = _get_thread_id(config)
+        thread_id = _get_thread_id(getattr(runtime, "config", None))
 
         # G6: Prompt leak check
         if SECRET_TOKEN in text:
