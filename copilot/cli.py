@@ -2,6 +2,7 @@ import argparse
 import uuid
 
 from langchain_core.messages import AIMessage, HumanMessage
+from langgraph.types import Command
 
 from copilot.agent import build_agent
 from copilot.config import get_model
@@ -23,6 +24,38 @@ def _extract_text(content) -> str:
                 parts.append(block)
         return "".join(parts)
     return str(content)
+
+
+def _run_turn(agent, payload, config, thread_id: str, log_path: str) -> tuple[str, list]:
+    final_reply = ""
+    interrupts = []
+
+    for chunk in agent.stream(payload, config=config):
+        if "__interrupt__" in chunk:
+            interrupts.extend(chunk["__interrupt__"])
+            continue
+        if "tools" in chunk:
+            tool_msgs = chunk["tools"].get("messages", [])
+            for msg in tool_msgs:
+                name = getattr(msg, "name", "tool")
+                print(f"  [tool] {name}")
+        if "model" in chunk:
+            model_msgs = chunk["model"].get("messages", [])
+            for msg in model_msgs:
+                if isinstance(msg, AIMessage) and msg.content and not getattr(msg, "tool_calls", None):
+                    final_reply = _extract_text(msg.content)
+        if "input_guardrail" in chunk:
+            guard_msgs = chunk["input_guardrail"].get("messages", [])
+            for msg in guard_msgs:
+                if isinstance(msg, AIMessage) and msg.content:
+                    final_reply = _extract_text(msg.content)
+        if "output_guardrail" in chunk:
+            guard_msgs = chunk["output_guardrail"].get("messages", [])
+            for msg in guard_msgs:
+                if isinstance(msg, AIMessage) and msg.content:
+                    final_reply = _extract_text(msg.content)
+
+    return final_reply, interrupts
 
 
 def run_chat(log_path: str = DEFAULT_LOG_PATH) -> None:
@@ -60,20 +93,50 @@ def run_chat(log_path: str = DEFAULT_LOG_PATH) -> None:
         )
 
         config = {"configurable": {"thread_id": thread_id}}
+        payload = {"messages": [HumanMessage(content=user_input)]}
         final_reply = ""
 
         try:
-            for chunk in agent.stream({"messages": [HumanMessage(content=user_input)]}, config=config):
-                if "tools" in chunk:
-                    tool_msgs = chunk["tools"].get("messages", [])
-                    for msg in tool_msgs:
-                        name = getattr(msg, "name", "tool")
-                        print(f"  [tool] {name}")
-                if "model" in chunk:
-                    model_msgs = chunk["model"].get("messages", [])
-                    for msg in model_msgs:
-                        if isinstance(msg, AIMessage) and msg.content and not getattr(msg, "tool_calls", None):
-                            final_reply = _extract_text(msg.content)
+            while True:
+                reply, interrupts = _run_turn(agent, payload, config, thread_id, log_path)
+                if reply:
+                    final_reply = reply
+                if not interrupts:
+                    break
+
+                # G8: Staff approval for issue_refund
+                decisions = []
+                for intr in interrupts:
+                    action_reqs = intr.value.get("action_requests", []) if isinstance(intr.value, dict) else []
+                    for req in action_reqs:
+                        tool_name = req.get("name", "issue_refund")
+                        args = req.get("args", {})
+                        print(f"\n[APPROVAL REQUIRED] {tool_name}({args})")
+                        choice = input("Approve refund? (y/n): ").strip().lower()
+                        reason = input("Reason: ").strip() or ("approved by staff" if choice == "y" else "rejected by staff")
+                        if choice == "y":
+                            decisions.append({"type": "approve"})
+                            log_event(
+                                log_path,
+                                "approval",
+                                level="INFO",
+                                thread_id=thread_id,
+                                tool=tool_name,
+                                decision="approve",
+                                reason=reason,
+                            )
+                        else:
+                            decisions.append({"type": "reject", "message": f"Refund rejected by staff: {reason}"})
+                            log_event(
+                                log_path,
+                                "approval",
+                                level="INFO",
+                                thread_id=thread_id,
+                                tool=tool_name,
+                                decision="reject",
+                                reason=reason,
+                            )
+                payload = Command(resume={"decisions": decisions})
         except Exception as exc:
             log_event(log_path, "error", level="ERROR", where="cli:chat", error=str(exc), thread_id=thread_id)
             final_reply = "Sorry, something went wrong. Please try again or start a new chat."
