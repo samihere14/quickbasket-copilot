@@ -14,6 +14,7 @@ agent and safety guardrails.
 - [x] Feature 3: Guardrails, HITL refund approval, and eval runner
 - [x] Bonus: backend (FastAPI) + web UI (React/Vite/TypeScript)
 - [ ] Bonus: ticket triage
+- [ ] Bonus: Pinecone knowledge-base search
 - [ ] Bonus: client change card
 - [ ] Bonus: tracing (LangSmith)
 - [ ] Bonus: GitHub Actions test check
@@ -29,6 +30,8 @@ Copy-Item .env.example .env
 ```
 
 Fill in `GOOGLE_API_KEY`, `MODEL`, `STORE_TODAY`, and `REQUESTS_PER_MINUTE` in `.env` as needed.
+For Pinecone indexing/search, also set `PINECONE_API_KEY` and either `PINECONE_HOST`
+(recommended) or `PINECONE_INDEX`.
 Never commit `.env`.
 
 For the web API backend dependencies (separate from the agent/CLI requirements):
@@ -49,9 +52,13 @@ npm install
 python -m copilot.cli chat
 python -m copilot.cli logs
 python -m copilot.cli logs --last 10
+python -m copilot.cli kb ingest
+python -m copilot.cli kb search "refund delivery window"
 ```
 
 Type `new` to start a new chat thread or `exit` to stop the chat.
+The knowledge-base commands index markdown/text files in `data/` and search the
+Pinecone `policies` namespace; they do not alter chat, API, or web behavior.
 
 ## Run (Web UI + FastAPI)
 
