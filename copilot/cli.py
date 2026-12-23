@@ -1,4 +1,5 @@
 import argparse
+import json
 import uuid
 
 from langchain_core.messages import AIMessage, HumanMessage
@@ -7,7 +8,9 @@ from langgraph.types import Command
 from copilot.agent import build_agent
 from copilot.config import get_model
 from copilot.logs import log_event, read_last_logs, summarize_logs
+from copilot.kb import ingest_data, search_kb
 from copilot.store import Store
+from copilot.triage import triage_message
 
 DEFAULT_LOG_PATH = "logs/copilot.jsonl"
 
@@ -168,11 +171,40 @@ def run_logs(last: int | None = None, log_path: str = DEFAULT_LOG_PATH) -> None:
         print(f"[{time_str}] {level:7s} {event:20s} thread={tid_short} {details}")
 
 
+def run_triage(message: str) -> None:
+    result = triage_message(message, get_model())
+    print(result.model_dump_json(indent=2))
+
+
+def run_kb_ingest(data_dir: str = "data") -> None:
+    result = ingest_data(data_dir)
+    if not result:
+        print("No markdown or text documents found to index.")
+        return
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+
+
+def run_kb_search(query: str, top_k: int = 3) -> None:
+    results = search_kb(query, top_k=top_k)
+    print(json.dumps(results, ensure_ascii=False, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="QuickBasket Support Copilot CLI")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("chat", help="Start interactive staff chat")
+
+    triage_parser = sub.add_parser("triage", help="Classify one customer message")
+    triage_parser.add_argument("message", help="Customer message to classify")
+
+    kb_parser = sub.add_parser("kb", help="Ingest and search the Pinecone knowledge base")
+    kb_sub = kb_parser.add_subparsers(dest="kb_command", required=True)
+    kb_ingest_parser = kb_sub.add_parser("ingest", help="Index markdown and text files from data/")
+    kb_ingest_parser.add_argument("--data-dir", default="data", help="Folder containing knowledge files")
+    kb_search_parser = kb_sub.add_parser("search", help="Search the indexed knowledge base")
+    kb_search_parser.add_argument("query", help="Text query")
+    kb_search_parser.add_argument("--top-k", type=int, default=3, help="Maximum number of matches")
 
     logs_parser = sub.add_parser("logs", help="View log summary or recent lines")
     logs_parser.add_argument("--last", type=int, default=None, help="Show last N log lines")
@@ -180,6 +212,13 @@ def main() -> None:
     args = parser.parse_args()
     if args.command == "chat":
         run_chat()
+    elif args.command == "triage":
+        run_triage(args.message)
+    elif args.command == "kb":
+        if args.kb_command == "ingest":
+            run_kb_ingest(args.data_dir)
+        elif args.kb_command == "search":
+            run_kb_search(args.query, top_k=args.top_k)
     elif args.command == "logs":
         run_logs(last=args.last)
 

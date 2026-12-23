@@ -1,0 +1,118 @@
+﻿:root {
+  /* Light (Dispatch Counter) */
+  --counter: #EEF3F1;
+  --slip: #FFFFFF;
+  --ink: #14241E;
+  --ink-muted: #52635D;
+  --ink-faint: #6A7A74;
+  --border: #D4DDD9;
+  --border-strong: #AEBBB5;
+
+  --jamun: #5B2A86;
+  --jamun-soft: #F1EBF7;
+  --jamun-ink: #4A1F70;
+
+  --mango: #F2A900;
+  --mango-soft: #FFF6DD;
+  --mango-ink: #5A3A00;
+  --mango-edge: #C98A00;
+
+  --leaf: #176B45;
+  --leaf-soft: #EAF6F0;
+  --leaf-ink: #125538;
+
+  --chilli: #B3261E;
+  --chilli-soft: #FBEAE9;
+  --chilli-ink: #8F1D17;
+
+  --focus: #5B2A86;
+  --shadow: 0 1px 2px rgba(20, 36, 30, 0.04);
+
+  --radius-slip: 4px;
+  --radius-control: 8px;
+  --radius-pill: 999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  --font-heading: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-ui: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --counter: #131829;
+  --slip: #1C2338;
+  --ink: #E8ECF6;
+  --ink-muted: #B3BDD3;
+  --ink-faint: #8F9AB3;
+  --border: #323C57;
+  --border-strong: #4A5675;
+
+  --jamun: #B99AF0;
+  --jamun-soft: #2A2340;
+  --jamun-ink: #D8C8F8;
+
+  --mango: #FFC54D;
+  --mango-soft: #3A3018;
+  --mango-ink: #FFE3A3;
+  --mango-edge: #FFC54D;
+
+  --leaf: #58CB93;
+  --leaf-soft: #183329;
+  --leaf-ink: #9BE3C0;
+
+  --chilli: #FF8A80;
+  --chilli-soft: #3A2023;
+  --chilli-ink: #FFB8B2;
+
+  --focus: #B99AF0;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body, #root {
+  width: 100%;
+  max-width: 100vw;
+  min-height: 100%;
+  overflow-x: hidden;
+}
+body {
+  margin: 0;
+  background: var(--counter);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+img, svg { display: block; }
+
+.mono { font-family: var(--font-mono); }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Utility focus */
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
