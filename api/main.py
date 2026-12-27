@@ -38,6 +38,19 @@ def _build_model() -> Any:
     return _default_fake_model()
 
 
+def _build_help_search() -> Any | None:
+    mode = os.getenv("COPILOT_MODE", "fake").lower()
+    if mode == "real":
+        from copilot.config import get_embeddings, get_vector_client
+        from copilot.knowledge import HelpSearch
+
+        client = get_vector_client()
+        collection = os.getenv("QDRANT_COLLECTION", "quickbasket_help")
+        min_score = float(os.getenv("MIN_SCORE", "0.7"))
+        return HelpSearch(client, get_embeddings(), collection, min_score)
+    return None
+
+
 class MessageIn(BaseModel):
     text: str = Field(default="", max_length=5000)
 
@@ -48,10 +61,22 @@ class ApprovalIn(BaseModel):
     staff_name: str = "Demo Staff"
 
 
-def create_app(*, model: Any | None = None, data_dir: str | Path = "data", log_path: str | Path = "logs/copilot.jsonl") -> FastAPI:
+def create_app(
+    *,
+    model: Any | None = None,
+    help_search: Any | None = None,
+    data_dir: str | Path = "data",
+    log_path: str | Path = "logs/copilot.jsonl",
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        app.state.service = CopilotService(model=model or _build_model(), data_dir=data_dir, log_path=log_path)
+        resolved_help_search = help_search if help_search is not None else _build_help_search()
+        app.state.service = CopilotService(
+            model=model or _build_model(),
+            data_dir=data_dir,
+            log_path=log_path,
+            help_search=resolved_help_search,
+        )
         yield
 
     app = FastAPI(title="QuickBasket Support Copilot API", lifespan=lifespan)

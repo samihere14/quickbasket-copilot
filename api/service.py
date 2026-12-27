@@ -12,6 +12,7 @@ from langchain_core.messages import AIMessage, HumanMessage, ToolMessage
 from langgraph.types import Command
 
 from copilot.agent import build_agent
+from copilot.customer_agent import build_customer_agent
 from copilot.logs import log_event, read_last_logs
 from copilot.safety import mask_pii
 from copilot.store import Store
@@ -92,11 +93,25 @@ class ThreadNotFoundError(KeyError):
 
 
 class CopilotService:
-    def __init__(self, model: Any, data_dir: str | Path = "data", log_path: str | Path = "logs/copilot.jsonl"):
+    def __init__(
+        self,
+        model: Any,
+        data_dir: str | Path = "data",
+        log_path: str | Path = "logs/copilot.jsonl",
+        help_search: Any | None = None,
+    ):
         self.data_dir = Path(data_dir)
         self.log_path = Path(log_path)
         self.store = Store(data_dir=self.data_dir)
-        self.agent = build_agent(model=model, store=self.store, log_path=self.log_path)
+        if help_search is not None:
+            self.agent = build_customer_agent(
+                model=model,
+                store=self.store,
+                help_search=help_search,
+                log_path=self.log_path,
+            )
+        else:
+            self.agent = build_agent(model=model, store=self.store, log_path=self.log_path)
         self.threads: dict[str, ThreadState] = {}
         self.decided_approvals: dict[str, PendingApproval] = {}
         self._locks: dict[str, threading.Lock] = {}
