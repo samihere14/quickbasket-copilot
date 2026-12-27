@@ -44,7 +44,7 @@ class ScriptedToolModel:
         self.bound_tools: list[str] = []
         self.seen_messages: list = []
 
-    def bind_tools(self, tools):
+    def bind_tools(self, tools, **kwargs):
         self.bound_tools = [t.name for t in tools]
         return self
 
@@ -68,11 +68,15 @@ def test_C1_customer_tool_contract(tmp_path: Path):
     help_search = FakeHelpSearch()
     log_path = tmp_path / "copilot.jsonl"
 
-    build_customer_agent(
+    agent = build_customer_agent(
         model=model,
         store=store,
         help_search=help_search,
         log_path=log_path,
+    )
+    agent.invoke(
+        {"messages": [HumanMessage(content="Hi")]},
+        config={"configurable": {"thread_id": "cust-c1"}},
     )
 
     assert set(model.bound_tools) == set(CUSTOMER_TOOL_NAMES)
