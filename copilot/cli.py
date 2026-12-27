@@ -1,14 +1,16 @@
 import argparse
 import json
+import os
 import uuid
 
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.types import Command
 
 from copilot.agent import build_agent
-from copilot.config import get_model
-from copilot.logs import log_event, read_last_logs, summarize_logs
+from copilot.config import get_embeddings, get_model, get_vector_client
 from copilot.kb import ingest_data, search_kb
+from copilot.knowledge import build_index
+from copilot.logs import log_event, read_last_logs, summarize_logs
 from copilot.store import Store
 from copilot.triage import triage_message
 
@@ -189,6 +191,22 @@ def run_kb_search(query: str, top_k: int = 3) -> None:
     print(json.dumps(results, ensure_ascii=False, indent=2))
 
 
+def run_rebuild_index() -> None:
+    client = get_vector_client()
+    try:
+        embeddings = get_embeddings()
+        collection = os.getenv("QDRANT_COLLECTION", "quickbasket_help").strip() or "quickbasket_help"
+        result = build_index(
+            client=client,
+            embeddings=embeddings,
+            collection=collection,
+            folder="data/help",
+        )
+        print(f"Rebuilt '{collection}': {result['pages']} pages, {result['chunks']} chunks.")
+    finally:
+        client.close()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="QuickBasket Support Copilot CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -209,6 +227,8 @@ def main() -> None:
     logs_parser = sub.add_parser("logs", help="View log summary or recent lines")
     logs_parser.add_argument("--last", type=int, default=None, help="Show last N log lines")
 
+    sub.add_parser("rebuild-index", help="Rebuild the Qdrant help center index from data/help")
+
     args = parser.parse_args()
     if args.command == "chat":
         run_chat()
@@ -221,6 +241,8 @@ def main() -> None:
             run_kb_search(args.query, top_k=args.top_k)
     elif args.command == "logs":
         run_logs(last=args.last)
+    elif args.command == "rebuild-index":
+        run_rebuild_index()
 
 
 if __name__ == "__main__":
