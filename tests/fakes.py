@@ -5,7 +5,16 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.runnables import RunnableLambda
 from pydantic import ConfigDict, Field
+from langchain_core.embeddings import DeterministicFakeEmbedding
+from qdrant_client import QdrantClient
 
+
+def fake_embeddings() -> DeterministicFakeEmbedding:
+    return DeterministicFakeEmbedding(size=64)
+
+
+def memory_qdrant() -> QdrantClient:
+    return QdrantClient(":memory:")
 
 class FakeChatModel(BaseChatModel):
     model_config = ConfigDict(arbitrary_types_allowed=True)
