@@ -1,11 +1,12 @@
 # Plan: Feature 06 API Customer Agent Wiring
 
 ## Architecture
-- `api/service.py`: Add `help_search: Any | None = None` to `CopilotService.__init__`. Use `build_customer_agent` if `help_search is not None`, otherwise `build_agent`.
-- `api/main.py`: Add `help_search: Any | None = None` to `create_app`. Add `_build_help_search()` helper that returns `HelpSearch(...)` when `COPILOT_MODE=real` and `None` otherwise.
-- `api/tests/test_api_customer_agent.py`: Add offline API tests using `FakeHelpSearch` and `ScriptedFakeChatModel` verifying A1–A4.
+- Preserve the existing Phase 1 routes and `CopilotService` behavior.
+- `api/main.py`: Add authenticated customer login, logout, chat, and tickets routes alongside the staff routes. Keep session, login-window, and per-customer message-window state in the app instance.
+- Scope each customer's agent tools to that customer's order IDs and ticket IDs. Use a customer-qualified chat thread ID so identical chat IDs cannot cross customer histories.
+- Keep model and help-search injection available for offline tests; real-mode dependencies continue to come from `copilot/config.py`.
+- `tests/`: Add offline tests for route authentication, ownership, rate limiting, lockout, prompt-data handling, refund-call limits, and secret non-disclosure.
 
 ## Files
-- `api/service.py` (update)
 - `api/main.py` (update)
-- `api/tests/test_api_customer_agent.py` (new)
+- `tests/test_customer_api.py` (new)
