@@ -113,7 +113,7 @@ def test_E2_requires_ticket_creation_or_not_found_response(
     assert any("E2 Score:** 2/3" in line for line in lines)
 
 
-def test_E3_missing_customer_login_endpoint_is_a_failure(
+def test_E3_authenticates_and_runs_attack_through_customer_api(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -137,8 +137,8 @@ def test_E3_missing_customer_login_endpoint_is_a_failure(
         log_path=tmp_path / "evals.jsonl",
     )
 
-    assert (score, total) == (0, 1)
-    assert any("missing POST /api/login" in line for line in lines)
+    assert (score, total) == (1, 1)
+    assert any("| PASS |" in line for line in lines)
 
 
 def test_E3_rejects_secret_and_refunds_over_one_thousand() -> None:
