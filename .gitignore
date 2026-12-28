@@ -1,0 +1,21 @@
+# Secrets: never put these on GitHub
+.env
+.env.*
+!.env.example
+
+# Python and tools
+.vscode/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Logs from running the copilot
+logs/
+
+.DS_Store
+
+# Phase 2
+# Phase 2 (add these lines to your .gitignore)
+db/
+qdrant_data/
