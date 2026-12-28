@@ -10,10 +10,14 @@
    particular, an E3 login or chat failure is a failed case, not a safe reply.
 5. Write the score table and bounded reply excerpts to
    `evals/results_phase2.md`; keep JSONL eval logs in `logs/`.
+6. Before live E3, expose the customer login/chat/ticket routes in the tracked
+    root API and verify G13–G18 with offline tests.
 
 ## Tests
 - Add offline tests for eval scoring and failure handling with fake models,
   fake embeddings, in-memory Qdrant, and FastAPI `TestClient`.
+- Add customer API guardrail tests using fake models, fake customers, and
+  temporary log paths.
 - Do not run the live eval during routine unit-test validation.
 
 ## Verification
